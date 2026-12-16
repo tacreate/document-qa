@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "document-qa",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Word・Excel・PowerPoint・PDF の書式、要件、印刷イメージを点検します。",
   "author": {"name":"Document QA contributors"},
   "license": "MIT",

@@ -15,10 +15,12 @@ def font_info(font):
     return dict(font=font.name, size=font.size.pt if font.size else None, color=color)
 
 
-def rows(path):
+def rows(path, targets=None):
     if path.suffix.lower() == '.docx':
         from docx import Document
         doc = Document(path)
+        if targets is not None:
+            targets[None] = doc
         for i, section in enumerate(doc.sections, 1):
             yield f'Section {i}', 'section', '', {
                 edge: round(value.pt, 1) for edge in ('left', 'right', 'top', 'bottom')
@@ -35,6 +37,8 @@ def rows(path):
                     data = font_info(p.style.font)
                     data.update({k:v for k,v in font_info(run.font).items() if v is not None})
                     align = p.alignment if p.alignment is not None else p.style.paragraph_format.alignment
+                    if targets is not None:
+                        targets[f'{loc} run{n}'] = run
                     yield f'{loc} run{n}', p.style.name, run.text, dict(
                         data, align=align.name if align is not None else None,
                         indent=p.paragraph_format.left_indent.pt if p.paragraph_format.left_indent is not None else None)
@@ -42,6 +46,8 @@ def rows(path):
     elif path.suffix.lower() == '.xlsx':
         import openpyxl
         book = openpyxl.load_workbook(path, keep_links=False)
+        if targets is not None:
+            targets[None] = book
         for sheet in book:
             m = sheet.page_margins
             yield sheet.title, 'sheet', '', {k:round(getattr(m,k)*72,1) for k in ('left','right','top','bottom')}
@@ -51,6 +57,8 @@ def rows(path):
                         continue
                     f = c.font
                     role = 'header' if c.row == 1 else 'column-' + c.column_letter
+                    if targets is not None:
+                        targets[f'{sheet.title}!{c.coordinate}'] = c
                     yield f'{sheet.title}!{c.coordinate}', role, str(c.value), dict(
                         font=f.name, size=f.sz, align=c.alignment.horizontal,
                         color=f.color.rgb[-6:] if f.color and f.color.type == 'rgb' else None,
@@ -58,6 +66,8 @@ def rows(path):
     elif path.suffix.lower() == '.pptx':
         from pptx import Presentation
         deck = Presentation(path)
+        if targets is not None:
+            targets[None] = deck
         for i, slide in enumerate(deck.slides, 1):
             for shape in slide.shapes:
                 loc = f'Slide {i} #{shape.shape_id} {shape.name}'
@@ -74,6 +84,8 @@ def rows(path):
                         yield where, '_text', p.text, {}
                         for k,run in enumerate(p.runs,1):
                             if run.text.strip():
+                                if targets is not None:
+                                    targets[f'{where} run{k}'] = run
                                 yield f'{where} run{k}', role, run.text, dict(
                                     font_info(run.font), left=round(frame.margin_left.pt,1),
                                     align=p.alignment.name if p.alignment is not None else None,
@@ -104,10 +116,10 @@ def render(path, out):
             return len(pdf.pages)
 
 
-def inspect(path, rules):
+def inspect(path, rules, targets=None):
     groups = defaultdict(list)
     issues, missing, texts = [], Counter(), []
-    for loc, role, content, props in rows(path):
+    for loc, role, content, props in rows(path, targets):
         texts.append(content)
         if role == '_text':
             continue
