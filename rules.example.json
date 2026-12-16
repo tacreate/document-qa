@@ -1,0 +1,8 @@
+{
+  "required": ["結論", "次のアクション"],
+  "roles": {
+    "Normal": {"size": 11, "color": "222222"},
+    "Heading 1": {"size": 18},
+    "section": {"left": 72, "right": 72}
+  }
+}

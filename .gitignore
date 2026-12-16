@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+.DS_Store
+.env*
+*.docx
+*.xlsx
+*.pdf
+*.pptx
+*.png
+report.json
